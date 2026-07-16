@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Retro Online Photo Booth</title>
+    <style>
+        /* CSS to make it look nice and retro */
+        body {
+            font-family: 'Courier New', Courier, monospace;
+            background-color: #f0e6d2;
+            color: #333;
+            text-align: center;
+            padding: 20px;
+        }
+
+        h1 {
+            color: #d9534f;
+            text-shadow: 2px 2px #fff;
+        }
+
+        .booth-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border: 5px solid #333;
+            border-radius: 10px;
+            box-shadow: 8px 8px 0px #333;
+        }
+
+        /* The live webcam view */
+        video {
+            width: 100%;
+            max-width: 500px;
+            background-color: #666;
+            border: 3px solid #333;
+            transform: scaleX(-1); /* Mirrors the webcam so it feels natural */
+        }
+
+        /* Controls styling */
+        .controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        button, select {
+            padding: 10px 20px;
+            font-size: 16px;
+            font-family: inherit;
+            font-weight: bold;
+            border: 2px solid #333;
+            background-color: #ffd166;
+            cursor: pointer;
+            box-shadow: 3px 3px 0px #333;
+        }
+
+        button:active {
+            transform: translate(2px, 2px);
+            box-shadow: 1px 1px 0px #333;
+        }
+
+        #snap-btn {
+            background-color: #06d6a0;
+        }
+
+        /* The photo strip container */
+        .strip {
+            margin-top: 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            background: #fff;
+            padding: 20px;
+            border: 2px solid #333;
+            box-shadow: 5px 5px 0px #888;
+            display: none; /* Hidden until a photo is taken */
+        }
+
+        .strip img {
+            width: 300px;
+            border: 5px solid #fff;
+            outline: 2px solid #333;
+        }
+
+        /* CSS Filters */
+        .none { filter: none; }
+        .sepia { filter: sepia(1) contrast(1.2); }
+        .grayscale { filter: grayscale(1) contrast(1.5); }
+        .vintage { filter: sepia(0.5) hue-rotate(-30deg) saturate(1.2); }
+    </style>
+</head>
+<body>
+
+    <h1> RETRO PHOTO BOOTH </h1>
+    <p>Smile, pick a filter, and take a photo!</p>
+
+    <div class="booth-container">
+        <video id="video" autoplay playsinline></video>
+
+        <div class="controls">
+            <label for="filter">Choose Filter:</label>
+            <select id="filter">
+                <option value="none">Normal</option>
+                <option value="grayscale">Black & White</option>
+                <option value="sepia">Sepia</option>
+                <option value="vintage">Vintage</option>
+            </select>
+
+            <button id="snap-btn"> SNAP!</button>
+        </div>
+    </div>
+
+    <canvas id="canvas" style="display:none;"></canvas>
+
+    <h2>Your Photo Strip</h2>
+    <div id="strip" class="strip"></div>
+
+    <script>
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('canvas');
+        const snapBtn = document.getElementById('snap-btn');
+        const filterSelect = document.getElementById('filter');
+        const strip = document.getElementById('strip');
+
+        // 1. Ask for permission and start the webcam
+        navigator.mediaDevices.getUserMedia({ video: true, audio: false })
+            .then(stream => {
+                video.srcObject = stream;
+            })
+            .catch(err => {
+                console.error("Error accessing webcam: ", err);
+                alert("Could not access your webcam. Make sure you grant permission!");
+            });
+
+        // 2. Change live video filter when dropdown changes
+        filterSelect.addEventListener('change', () => {
+            video.className = filterSelect.value;
+        });
+
+        // 3. Take the photo when button is clicked
+        snapBtn.addEventListener('click', () => {
+            const context = canvas.getContext('2d');
+            
+            // Set canvas size to match the video stream
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+
+            // Mirror the canvas context so the saved image matches the mirrored video
+            context.translate(canvas.width, 0);
+            context.scale(-1, 1);
+
+            // Apply the chosen filter to the canvas drawing context
+            if (filterSelect.value === 'grayscale') context.filter = 'grayscale(1) contrast(1.5)';
+            else if (filterSelect.value === 'sepia') context.filter = 'sepia(1) contrast(1.2)';
+            else if (filterSelect.value === 'vintage') context.filter = 'sepia(0.5) hue-rotate(-30deg) saturate(1.2)';
+            else context.filter = 'none';
+
+            // Draw the current video frame onto the canvas
+            context.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+            // Convert canvas to a picture URL
+            const dataUrl = canvas.toDataURL('image/jpeg');
+
+            // Create an <img> element and add it to our photo strip
+            const img = document.createElement('img');
+            img.src = dataUrl;
+            
+            // Show the strip container and insert the new image at the top
+            strip.style.display = 'block';
+            strip.insertBefore(img, strip.firstChild);
+        });
+    </script>
+</body>
+</html> 
